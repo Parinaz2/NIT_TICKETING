@@ -15,6 +15,14 @@ enum Role {
   ADMIN
 }
 
+enum TicketStatus {
+  SUBMITTED
+  IN_PROGRESS
+  WAITING_FOR_STUDENT
+  RESOLVED
+  CLOSED
+}
+
 model User {
   id            String   @id @default(uuid())
   fullName      String
@@ -24,18 +32,42 @@ model User {
   passwordHash  String
   role          Role
   createdAt     DateTime @default(now())
+  ticketsAsStudent Ticket[] @relation("StudentTickets")
+  ticketsAsExpert Ticket[] @relation("ExpertTickets")
 }
 
 model Department {
   id        String   @id @default(uuid())
   name      String   @unique
   createdAt DateTime @default(now())
+  tickets Ticket[]
 }
 
 model Category {
   id        String   @id @default(uuid())
   name      String   @unique
   createdAt DateTime @default(now())
+  tickets Ticket[]
+}
+
+model Ticket {
+  id              String       @id @default(uuid())
+  trackingCode    String       @unique
+  title           String
+  description     String
+  status          TicketStatus @default(SUBMITTED)
+  resolution      String?
+  studentId       String
+  categoryId      String
+  departmentId    String?
+  assignedExpertId String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  student         User         @relation("StudentTickets", fields: [studentId], references: [id])
+  assignedExpert  User?        @relation("ExpertTickets", fields: [assignedExpertId], references: [id])
+  category        Category     @relation(fields: [categoryId], references: [id])
+  department      Department?  @relation(fields: [departmentId], references: [id])
 }
 
 
