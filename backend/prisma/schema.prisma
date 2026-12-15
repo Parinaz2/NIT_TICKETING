@@ -31,6 +31,8 @@ model User {
   username      String?  @unique
   passwordHash  String
   role          Role
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
   createdAt     DateTime @default(now())
   ticketsAsStudent Ticket[] @relation("StudentTickets")
   ticketsAsExpert Ticket[] @relation("ExpertTickets")
@@ -40,7 +42,8 @@ model Department {
   id        String   @id @default(uuid())
   name      String   @unique
   createdAt DateTime @default(now())
-  tickets Ticket[]
+  tickets   Ticket[]
+  experts   User[]
 }
 
 model Category {
@@ -55,6 +58,8 @@ model Ticket {
   trackingCode    String       @unique
   title           String
   description     String
+  studentResponse String?
+  expertRequest String?
   status          TicketStatus @default(SUBMITTED)
   resolution      String?
   studentId       String

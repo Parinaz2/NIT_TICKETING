@@ -5,6 +5,7 @@
 
 ```mermaid
 erDiagram
+    Department o|--o{ User : employs
     User ||--o{ Ticket : registers
     User o|--o{ Ticket : handles
     Department o|--o{ Ticket : receives
@@ -13,11 +14,12 @@ erDiagram
     User {
         String id PK
         String fullName
-        String studentNumber UK
-        String nationalCode UK
-        String username UK
+        String studentNumber UK "Optional"
+        String nationalCode UK "Optional"
+        String username UK "Optional"
         String passwordHash
         Role role
+        String departmentId FK "Optional"
         DateTime createdAt
     }
 
@@ -34,18 +36,20 @@ erDiagram
     }
 
     Ticket {
-        String id PK
-        String trackingCode UK
-        String title
-        String description
-        TicketStatus status
-        String resolution
-        String studentId FK
-        String categoryId FK
-        String departmentId FK
-        String assignedExpertId FK
-        DateTime createdAt
-        DateTime updatedAt
+    String id PK
+    String trackingCode UK
+    String title
+    String description
+    String studentResponse "Optional"
+    String expertRequest "Optional"
+    TicketStatus status
+    String resolution "Optional"
+    String studentId FK
+    String categoryId FK
+    String departmentId FK "Optional"
+    String assignedExpertId FK "Optional"
+    DateTime createdAt
+    DateTime updatedAt
     }
 ```
 
