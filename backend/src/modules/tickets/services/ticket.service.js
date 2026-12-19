@@ -37,10 +37,14 @@ const getTickets = async (user) => {
       where = {
         OR: [
           { assignedExpertId: user.id },
-          {
-            departmentId: user.departmentId,
-            assignedExpertId: null,
-          },
+          ...(user.departmentId
+            ? [
+                {
+                  departmentId: user.departmentId,
+                  assignedExpertId: null,
+                },
+              ]
+            : []),
         ],
       };
     } else if (user.role !== 'ADMIN') {
@@ -64,9 +68,9 @@ const getTickets = async (user) => {
       const isAssignedExpert = ticket.assignedExpertId === user.id;
   
       const isDepartmentExpert =
+        Boolean(user.departmentId) &&
         ticket.departmentId === user.departmentId &&
         ticket.assignedExpertId === null;
-  
       if (!isAssignedExpert && !isDepartmentExpert) {
         throw new Error('دسترسی به این تیکت مجاز نیست.');
       }
@@ -78,6 +82,145 @@ const getTickets = async (user) => {
   
     return ticket;
   };
+  const updateTicketStatus = async (id, status, data, user) => {
+    if (user.role !== 'EXPERT' && user.role !== 'ADMIN') {
+      throw new Error('فقط کارشناس و مدیر مجاز به تغییر وضعیت هستند.');
+    }
+  
+    const ticket = await ticketRepository.findById(id);
+  
+    if (!ticket) {
+      throw new Error('تیکت موردنظر پیدا نشد.');
+    }
+  
+    if (user.role === 'EXPERT') {
+      const isAssignedExpert = ticket.assignedExpertId === user.id;
+  
+      const isDepartmentExpert =
+        Boolean(user.departmentId) &&
+        ticket.departmentId === user.departmentId &&
+        ticket.assignedExpertId === null;
+  
+      if (!isAssignedExpert && !isDepartmentExpert) {
+        throw new Error('دسترسی به این تیکت مجاز نیست.');
+      }
+    }
+  
+    const allowedTransitions = {
+      SUBMITTED: ['IN_PROGRESS'],
+      IN_PROGRESS: ['WAITING_FOR_STUDENT', 'RESOLVED'],
+    };
+  
+    if (!allowedTransitions[ticket.status]?.includes(status)) {
+      throw new Error('تغییر وضعیت انتخاب‌شده مجاز نیست.');
+    }
+  
+    const updateData = { status };
+  
+    if (status === 'WAITING_FOR_STUDENT') {
+      if (!data.expertRequest?.trim()) {
+        throw new Error('درخواست اطلاعات بیشتر الزامی است.');
+      }
+  
+      updateData.expertRequest = data.expertRequest.trim();
+    }
+  
+    if (status === 'RESOLVED') {
+      if (!data.resolution?.trim()) {
+        throw new Error('توضیح راه‌حل الزامی است.');
+      }
+  
+      updateData.resolution = data.resolution.trim();
+    }
+  
+    return ticketRepository.updateById(id, updateData);
+  };
+  const assignTicket = async (id, departmentId, assignedExpertId, user) => {
+    if (user.role !== 'ADMIN') {
+      throw new Error('فقط مدیر مجاز به تخصیص تیکت است.');
+    }
+  
+    const ticket = await ticketRepository.findById(id);
+  
+    if (!ticket) {
+      throw new Error('تیکت موردنظر پیدا نشد.');
+    }
+  
+    if (!departmentId) {
+      throw new Error('انتخاب دپارتمان الزامی است.');
+    }
+  
+    const department = await ticketRepository.findDepartmentById(departmentId);
+  
+    if (!department) {
+      throw new Error('دپارتمان انتخاب‌شده معتبر نیست.');
+    }
+  
+    if (assignedExpertId) {
+      const expert = await ticketRepository.findExpertById(assignedExpertId);
+  
+      if (!expert || expert.departmentId !== departmentId) {
+        throw new Error('کارشناس انتخاب‌شده متعلق به این دپارتمان نیست.');
+      }
+    }
+  
+    return ticketRepository.updateById(id, {
+      departmentId,
+      assignedExpertId: assignedExpertId || null,
+    });
+  };
+  const submitClarification = async (id, studentResponse, user) => {
+    if (user.role !== 'STUDENT') {
+      throw new Error('فقط دانشجو مجاز به ارسال پاسخ است.');
+    }
+  
+    if (!studentResponse?.trim()) {
+      throw new Error('متن پاسخ الزامی است.');
+    }
+  
+    const ticket = await ticketRepository.findById(id);
+  
+    if (!ticket) {
+      throw new Error('تیکت موردنظر پیدا نشد.');
+    }
+  
+    if (ticket.studentId !== user.id) {
+      throw new Error('دسترسی به این تیکت مجاز نیست.');
+    }
+  
+    if (ticket.status !== 'WAITING_FOR_STUDENT') {
+      throw new Error('این تیکت در انتظار پاسخ دانشجو نیست.');
+    }
+  
+    return ticketRepository.updateById(id, {
+      studentResponse: studentResponse.trim(),
+      expertRequest: null,
+      status: 'IN_PROGRESS',
+    });
+  };
+  const closeTicket = async (id, user) => {
+    if (user.role !== 'STUDENT') {
+      throw new Error('فقط دانشجو مجاز به بستن تیکت است.');
+    }
+  
+    const ticket = await ticketRepository.findById(id);
+  
+    if (!ticket) {
+      throw new Error('تیکت موردنظر پیدا نشد.');
+    }
+  
+    if (ticket.studentId !== user.id) {
+      throw new Error('دسترسی به این تیکت مجاز نیست.');
+    }
+  
+    if (ticket.status !== 'RESOLVED') {
+      throw new Error('فقط تیکت حل‌شده قابل بستن است.');
+    }
+  
+    return ticketRepository.updateById(id, {
+      status: 'CLOSED',
+    });
+  };
 export default {
-  createTicket, getTickets , getTicketById
+  createTicket, getTickets , getTicketById , updateTicketStatus , assignTicket , submitClarification , closeTicket
 };

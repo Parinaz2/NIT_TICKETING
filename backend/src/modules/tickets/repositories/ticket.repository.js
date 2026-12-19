@@ -26,10 +26,32 @@ const findMany = (where) => {
     },
   });
 };
-
+const updateById = (id, data) => {
+    return prisma.ticket.update({
+      where: { id },
+      data,
+    });
+  };
+  const findDepartmentById = (id) => {
+    return prisma.department.findUnique({
+      where: { id },
+    });
+  };
+  
+  const findExpertById = (id) => {
+    return prisma.user.findFirst({
+      where: {
+        id,
+        role: 'EXPERT',
+      },
+    });
+  };
 export default {
   createTicket,
   findById,
   findCategoryById,
   findMany,
+  updateById,
+  findDepartmentById,
+  findExpertById
 };

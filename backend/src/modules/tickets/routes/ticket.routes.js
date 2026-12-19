@@ -8,5 +8,9 @@ const router = express.Router();
 router.post('/', authenticate, ticketController.createTicket);
 router.get('/', authenticate, ticketController.getTickets);
 router.get('/:id', authenticate, ticketController.getTicketById);
+router.patch('/:id/status', authenticate, ticketController.updateTicketStatus);
+router.patch('/:id/assign', authenticate, ticketController.assignTicket);
+router.patch('/:id/clarification', authenticate, ticketController.submitClarification);
+router.patch('/:id/close', authenticate, ticketController.closeTicket);
 
 export default router;
