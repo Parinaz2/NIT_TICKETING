@@ -230,6 +230,51 @@ const getTickets = async (req, res) => {
       });
     }
   };
+  const reopenTicket = async (req, res) => {
+    try {
+      const ticket = await ticketService.reopenTicket(
+        req.params.id,
+        req.user,
+        req.body.studentResponse
+      );
+  
+      return res.status(200).json({
+        message: 'تیکت با موفقیت بازگشایی شد.',
+        data: ticket,
+      });
+    } catch (error) {
+      console.error('Reopen ticket error:', error.message);
+  
+      if (error.message.includes('پیدا نشد')) {
+        return res.status(404).json({ message: error.message });
+      }
+  
+      if (
+        error.message.includes('مجاز نیست') ||
+        error.message.includes('فقط دانشجو')
+      ) {
+        return res.status(403).json({ message: error.message });
+      }
+  
+      if (
+        error.message.includes('الزامی') ||
+        error.message.includes('قابل بازگشایی')
+      ) {
+        return res.status(400).json({ message: error.message });
+      }
+  
+      return res.status(500).json({
+        message: 'خطای داخلی سرور رخ داده است.',
+      });
+    }
+  };
 export default {
-  createTicket, getTickets, getTicketById , updateTicketStatus , assignTicket ,submitClarification , closeTicket
+  createTicket,
+   getTickets,
+    getTicketById , 
+    updateTicketStatus , 
+    assignTicket ,
+    submitClarification , 
+    closeTicket,
+    reopenTicket
 };

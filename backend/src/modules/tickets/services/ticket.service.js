@@ -221,6 +221,43 @@ const getTickets = async (user) => {
       status: 'CLOSED',
     });
   };
+  const reopenTicket = async (id, user, studentResponse) => {
+    if (user.role !== 'STUDENT') {
+      throw new Error('فقط دانشجو مجاز به بازگشایی تیکت است.');
+    }
+  
+    if (!studentResponse?.trim()) {
+      throw new Error('توضیحات بازگشایی تیکت الزامی است.');
+    }
+  
+    const ticket = await ticketRepository.findById(id);
+  
+    if (!ticket) {
+      throw new Error('تیکت موردنظر پیدا نشد.');
+    }
+  
+    if (ticket.studentId !== user.id) {
+      throw new Error('دسترسی به این تیکت مجاز نیست.');
+    }
+  
+    if (ticket.status !== 'RESOLVED') {
+      throw new Error('فقط تیکت حل‌شده قابل بازگشایی است.');
+    }
+  
+    return ticketRepository.updateById(id, {
+      status: 'IN_PROGRESS',
+      studentResponse: studentResponse.trim(),
+      expertRequest: null,
+      resolution: null,
+    });
+  };
 export default {
-  createTicket, getTickets , getTicketById , updateTicketStatus , assignTicket , submitClarification , closeTicket
+  createTicket,
+   getTickets ,
+    getTicketById , 
+    updateTicketStatus , 
+    assignTicket , 
+    submitClarification , 
+    closeTicket ,
+    reopenTicket
 };
